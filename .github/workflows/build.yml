@@ -17,8 +17,8 @@ jobs:
       - name: Keep the same signing key between builds
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: khbs-widget-debug-keystore-v1
+          path: ~/khbs-keystore
+          key: khbs-widget-keystore-v2
       - name: Fonts
         run: |
           mkdir -p app/src/main/assets
@@ -31,6 +31,13 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > app/release.jks
             printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=khbswidget\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > app/keystore.properties
+          else
+            mkdir -p ~/khbs-keystore
+            if [ ! -f ~/khbs-keystore/widget.jks ]; then
+              keytool -genkeypair -keystore ~/khbs-keystore/widget.jks -storepass khbswidget -keypass khbswidget \
+                -alias khbswidget -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=KHBS Widget"
+            fi
+            printf 'storeFile=%s\nstorePassword=khbswidget\nkeyAlias=khbswidget\nkeyPassword=khbswidget\n' "$HOME/khbs-keystore/widget.jks" > app/keystore.properties
           fi
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
