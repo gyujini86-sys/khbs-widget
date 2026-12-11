@@ -10,7 +10,8 @@
         android:layout_width="match_parent" android:layout_height="match_parent"
         android:gravity="center" android:textColor="#FFA8A196" android:textSize="16sp"
         android:text="KHBS 현황 불러오는 중…" />
-    <View android:id="@+id/refresh"
+    <ImageView android:id="@+id/refresh"
         android:layout_width="96dp" android:layout_height="72dp"
-        android:layout_gravity="top|end" />
+        android:layout_gravity="top|end"
+        android:contentDescription="새로고침" />
 </FrameLayout>
