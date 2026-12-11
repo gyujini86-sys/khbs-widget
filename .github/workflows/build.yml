@@ -14,6 +14,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Fonts
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fsSL -o app/src/main/assets/Montserrat.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf" || echo "font download failed, using system font"
       - name: Build
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
