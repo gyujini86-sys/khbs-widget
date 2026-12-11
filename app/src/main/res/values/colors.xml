@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F00B0E0C</color>
+    <color name="tile">#FF161C19</color>
+    <color name="ink">#FFE4EBE6</color>
+    <color name="mut">#FF8A9890</color>
+    <color name="acc">#FF6CB4EE</color>
+    <color name="pink">#FFE58BC0</color>
+    <color name="warn">#FFE8C15A</color>
+    <color name="mint">#FF7FD1A0</color>
+</resources>

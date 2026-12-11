@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KHBS 위젯</string>
+    <string name="widget_name">KHBS 현황</string>
+    <string name="widget_desc">통합 현황판 요약</string>
+</resources>
