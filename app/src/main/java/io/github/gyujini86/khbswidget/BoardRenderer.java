@@ -135,7 +135,7 @@ final class BoardRenderer {
 
     private static String comma(long n) { return String.format(Locale.KOREA, "%,d", n); }
 
-    static Bitmap render(Context ctx, int wPx, int hPx, JSONObject o, String status) {
+    static synchronized Bitmap render(Context ctx, int wPx, int hPx, JSONObject o, String status) {
         initFonts(ctx);
         if (wPx < 200) wPx = 200;
         if (hPx < 150) hPx = 150;
@@ -281,7 +281,10 @@ final class BoardRenderer {
             boolean isToday = d == todayD;
             boolean holiday = false;
             List<JSONObject> list = ev.get(d);
-            if (list != null) for (JSONObject e : list) if ("공휴일".equals(e.optString("cal"))) holiday = true;
+            if (list != null) for (JSONObject e : list) {
+                String tt = e.optString("title");
+                if ("공휴일".equals(e.optString("cal")) && !tt.contains("이브") && !tt.contains("그믐날")) holiday = true;
+            }
             if (isToday) {
                 rect(c, cl, ct, cl + cw, ct + ch, TODAY_BG);
                 stroke(c, cl, ct, cl + cw, ct + ch, RED, 2);
