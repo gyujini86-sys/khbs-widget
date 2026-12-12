@@ -133,6 +133,14 @@ final class BoardRenderer {
         return lines;
     }
 
+    /** 칸 폭에 맞을 때까지 글자 크기를 줄입니다(최소 minSize). */
+    private static float fitSize(String s, float size, float minSize, Typeface tf, float max, float spacing) {
+        Paint pa = p(size, 0, tf); pa.setLetterSpacing(spacing);
+        float w = pa.measureText(s);
+        if (w <= max) return size;
+        return Math.max(minSize, size * max / w);
+    }
+
     private static String comma(long n) { return String.format(Locale.KOREA, "%,d", n); }
 
     static synchronized Bitmap render(Context ctx, int wPx, int hPx, JSONObject o, String status) {
@@ -201,7 +209,7 @@ final class BoardRenderer {
             String v = kpi[i][0];
             boolean kr = v.startsWith("집계");
             if (kr) text(c, v, l + 16, top + 50, 26, vc[i], kr500, false);
-            else text(c, fit(v, 36, mont600, tw - 30), l + 16, top + 52, 36, vc[i], mont600, false);
+            else { float fs = fitSize(v, 36, 20, mont600, tw - 28, 0f); text(c, fit(v, fs, mont600, tw - 28), l + 16, top + 52, fs, vc[i], mont600, false); }
             text(c, kpi[i][1], l + 16, top + 80, 18, MUTED, kr400, false);
         }
 
@@ -234,15 +242,24 @@ final class BoardRenderer {
         float lw = lab.measureText("01 CALENDAR");
         Paint mp = p(21, INK, mont600); mp.setLetterSpacing(0.06f);
         c.drawText(MON[m - 1], l + lw + 12, t + 20, mp);
-        // 범례
-        String[][] lg = {{"개인", ""}, {"한큐", ""}, {"KHBS", ""}, {"가족", ""}, {"공휴일", ""}};
-        float lx = r;
-        for (int i = lg.length - 1; i >= 0; i--) {
-            float w = p(16, MUTED, kr400).measureText(lg[i][0]);
-            text(c, lg[i][0], lx, t + 20, 16, MUTED, kr400, true);
-            lx -= w + 6;
-            rect(c, lx - 11, t + 8, lx, t + 19, CAL.get(lg[i][0]));
-            lx -= 11 + 14;
+        float titleEnd = l + lw + 12 + mp.measureText(MON[m - 1]) + 20;
+        // 범례: 제목과 겹치면 글자를 줄이고, 그래도 안 들어가면 그리지 않음
+        String[] lg = {"개인", "한큐", "KHBS", "가족", "공휴일"};
+        float lgs = 16f;
+        for (; lgs >= 12f; lgs -= 1f) {
+            float tot = 0;
+            for (String g : lg) tot += p(lgs, 0, kr400).measureText(g) + lgs * 0.4f + lgs * 0.7f + lgs * 0.9f;
+            if (r - tot >= titleEnd) break;
+        }
+        if (lgs >= 12f) {
+            float lx = r;
+            for (int i = lg.length - 1; i >= 0; i--) {
+                float w = p(lgs, MUTED, kr400).measureText(lg[i]);
+                text(c, lg[i], lx, t + 20, lgs, MUTED, kr400, true);
+                lx -= w + lgs * 0.4f;
+                rect(c, lx - lgs * 0.7f, t + 20 - lgs * 0.75f, lx, t + 20 - lgs * 0.05f, CAL.get(lg[i]));
+                lx -= lgs * 0.7f + lgs * 0.9f;
+            }
         }
 
         float dowY = t + 52;
@@ -300,20 +317,20 @@ final class BoardRenderer {
                 int col = past ? PAST : (kc != null ? kc : LAV);
                 String title = e.optString("t").isEmpty() ? e.optString("title") : e.optString("t") + " " + e.optString("title");
                 float avail = ct + ch - 4 - ey;
-                int maxLines = (int) ((avail - 8) / 19);
+                int maxLines = (int) ((avail - 8) / 18);
                 int remaining = list.size() - i - 1;
                 if (remaining > 0 && maxLines > 2) maxLines = 2;
                 if (maxLines < 1) {
                     text(c, "+" + (list.size() - i), cl + cw - 8, ct + 24, 16, MUTED, mont600, true);
                     break;
                 }
-                List<String> ls = wrap(title, 15, kr400, inner - 12, maxLines);
-                float bh = ls.size() * 19 + 8;
+                List<String> ls = wrap(title, 14, kr400, inner - 10, maxLines);
+                float bh = ls.size() * 18 + 8;
                 int bgc = past ? 0xFF1A1918 : (col & 0x00FFFFFF) | 0x26000000;
                 rect(c, cl + 6, ey, cl + 6 + inner, ey + bh, bgc);
                 rect(c, cl + 6, ey, cl + 6 + inner, ey + 2, col);
                 for (int li = 0; li < ls.size(); li++)
-                    text(c, ls.get(li), cl + 12, ey + 20 + li * 19, 15, past ? PAST_TXT : INK, kr400, false);
+                    text(c, ls.get(li), cl + 11, ey + 19 + li * 18, 14, past ? PAST_TXT : INK, kr400, false);
                 ey += bh + 4;
             }
         }
