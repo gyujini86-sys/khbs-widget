@@ -147,21 +147,92 @@ final class BoardRenderer {
         initFonts(ctx);
         if (wPx < 200) wPx = 200;
         if (hPx < 150) hPx = 150;
-        float s = wPx / W;
+        boolean portrait = hPx > wPx * 1.2f;
+        float LW = portrait ? WP : W;
+        float minH = portrait ? 1250f : 620f;
+        float s = wPx / LW;
         float H = hPx / s;
-        if (H < 620) { s = hPx / 620f; H = 620; }
+        if (H < minH) { s = hPx / minH; H = minH; }
         Bitmap bmp = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         c.drawColor(BG);
-        float offX = (wPx - W * s) / 2f;
+        float offX = (wPx - LW * s) / 2f;
         c.translate(offX, 0);
         c.scale(s, s);
         try {
-            draw(c, H, o, status);
+            if (portrait) drawPortrait(c, H, o, status); else draw(c, H, o, status);
         } catch (Exception e) {
-            text(c, "표시 오류: " + e.getMessage(), 34, 200, 22, PINK, kr400, false);
+            text(c, "표시 오류: " + e.getMessage(), 28, 200, 22, PINK, kr400, false);
         }
         return bmp;
+    }
+
+    /** 폰(세로로 긴 화면)용: 논리 폭 720. 머리 → 숫자 3×2 → 달력 → 6채널·할 일. */
+    static final float WP = 720f;
+
+    private static void drawPortrait(Canvas c, float H, JSONObject o, String status) throws Exception {
+        final float L = 28, R = WP - 28;
+        Calendar now = Calendar.getInstance(KST);
+        SimpleDateFormat ymd = new SimpleDateFormat("yyyy-MM-dd", Locale.US); ymd.setTimeZone(KST);
+        String today = ymd.format(now.getTime());
+
+        Paint lab = p(19, MUTED, mont600); lab.setLetterSpacing(0.16f);
+        c.drawText("KHBS", L, 42, lab);
+        lab.setColor(INK); c.drawText("DAILY BOARD", L, 68, lab);
+        stroke(c, R - 42, 28, R, 70, LINE, 1);
+        drawRefresh(c, R - 21, 49);
+        if (logo != null) {
+            float lh = 28, lw = lh * logo.getWidth() / logo.getHeight();
+            float x = R - 42 - 16;
+            c.drawBitmap(logo, null, new RectF(x - lw, 35, x, 35 + lh), new Paint(Paint.FILTER_BITMAP_FLAG));
+        }
+        String[] days = {"일", "월", "화", "수", "목", "금", "토"};
+        String dateStr = now.get(Calendar.YEAR) + "년 " + (now.get(Calendar.MONTH) + 1) + "월 " + now.get(Calendar.DAY_OF_MONTH) + "일 " + days[now.get(Calendar.DAY_OF_WEEK) - 1] + "요일";
+        text(c, dateStr, L, 104, 20, BODY, kr400, false);
+        text(c, fit(status, 16, kr400, R - L - 260), R, 104, 16, MUTED, kr400, true);
+
+        float top = 122, th = 88, gap = 8;
+        drawKpis(c, o, L, R, top, 3, th, gap, 30, 15);
+        float kpiB = top + th * 2 + gap;
+
+        // 아래 6채널·할 일 블록 높이(가로판과 같은 그리기 코드 사용)
+        JSONArray ch = o != null ? o.optJSONArray("ch") : null;
+        int nCh = ch != null ? ch.length() : 6;
+        JSONArray todo = o != null ? o.optJSONArray("todo") : null;
+        int nTodo = todo != null ? Math.min(todo.length(), 3) : 1;
+        float rightH = 70 + nCh * 60 + 14 + 68 + Math.max(1, nTodo) * 32;
+        float calT = kpiB + 22, calB = H - 22 - rightH - 18;
+        if (calB - calT < 300) calB = calT + 300;
+        drawCalendar(c, L, R, calT, calB, o, today);
+        drawRight(c, L, R, calB + 18, H - 22, o);
+    }
+
+    /** 위 숫자 칸들. cols 칸씩 줄을 바꿉니다. */
+    private static void drawKpis(Canvas c, JSONObject o, float L, float R, float top, int cols, float th, float gap, float vSize, float lSize) {
+        JSONObject k = o != null ? o.optJSONObject("khbs") : null;
+        JSONObject web = o != null ? o.optJSONObject("web") : null;
+        String[][] kpi = {
+                {k != null ? comma(k.optLong("subs")) : "—", "KHBS 구독자"},
+                {k != null && !k.isNull("yViews") ? "+" + comma(k.optLong("yViews")) : "집계 중", "KHBS 어제 조회"},
+                {k != null ? "₩" + comma(k.optLong("revMonth")) : "—", "KHBS 이달 수입"},
+                {k != null ? "₩" + comma(k.optLong("revLast")) : "—", "KHBS 지난달 수입"},
+                {o != null && o.has("chY") && !o.isNull("chY") ? "+" + comma(o.optLong("chY")) : "—", "6채널 어제 조회"},
+                {web != null && !web.isNull("yUsers") ? comma(web.optLong("yUsers")) : "—", "홈페이지 어제 방문"}};
+        int[] kc = {RED, BLUE, GOLD, GOLD, BLUE, PINK};
+        int[] vc = {INK, BLUE, GOLD, GOLD, BLUE, PINK};
+        float tw = (R - L - gap * (cols - 1)) / cols;
+        for (int i = 0; i < 6; i++) {
+            float l = L + (i % cols) * (tw + gap), t = top + (i / cols) * (th + gap);
+            rect(c, l, t, l + tw, t + th, TILE);
+            rect(c, l, t, l + tw, t + 3, kc[i]);
+            String v = kpi[i][0];
+            if (v.startsWith("집계")) text(c, v, l + 14, t + th * 0.54f, vSize * 0.72f, vc[i], kr500, false);
+            else {
+                float fs = fitSize(v, vSize, vSize * 0.55f, mont600, tw - 26, 0f);
+                text(c, fit(v, fs, mont600, tw - 26), l + 14, t + th * 0.56f, fs, vc[i], mont600, false);
+            }
+            text(c, fit(kpi[i][1], lSize, kr400, tw - 26), l + 14, t + th * 0.87f, lSize, MUTED, kr400, false);
+        }
     }
 
     private static void draw(Canvas c, float H, JSONObject o, String status) throws Exception {
@@ -189,29 +260,8 @@ final class BoardRenderer {
         }
         text(c, status, x, 70, 18, MUTED, kr400, true);
 
-        // ── 위 숫자 6칸
-        JSONObject k = o != null ? o.optJSONObject("khbs") : null;
-        JSONObject web = o != null ? o.optJSONObject("web") : null;
-        String[][] kpi = {
-                {k != null ? comma(k.optLong("subs")) : "—", "KHBS 구독자"},
-                {k != null && !k.isNull("yViews") ? "+" + comma(k.optLong("yViews")) : "집계 중", "KHBS 어제 조회"},
-                {k != null ? "₩" + comma(k.optLong("revMonth")) : "—", "KHBS 이달 수입"},
-                {k != null ? "₩" + comma(k.optLong("revLast")) : "—", "KHBS 지난달 수입"},
-                {o != null && !o.isNull("chY") && o.has("chY") ? "+" + comma(o.optLong("chY")) : "—", "6채널 어제 조회"},
-                {web != null && !web.isNull("yUsers") ? comma(web.optLong("yUsers")) : "—", "홈페이지 어제 방문"}};
-        int[] kc = {RED, BLUE, GOLD, GOLD, BLUE, PINK};
-        int[] vc = {INK, BLUE, GOLD, GOLD, BLUE, PINK};
-        float top = 92, th = 92, gap = 10, tw = (R - L - gap * 5) / 6f;
-        for (int i = 0; i < 6; i++) {
-            float l = L + i * (tw + gap);
-            rect(c, l, top, l + tw, top + th, TILE);
-            rect(c, l, top, l + tw, top + 3, kc[i]);
-            String v = kpi[i][0];
-            boolean kr = v.startsWith("집계");
-            if (kr) text(c, v, l + 16, top + 50, 26, vc[i], kr500, false);
-            else { float fs = fitSize(v, 36, 20, mont600, tw - 28, 0f); text(c, fit(v, fs, mont600, tw - 28), l + 16, top + 52, fs, vc[i], mont600, false); }
-            text(c, kpi[i][1], l + 16, top + 80, 18, MUTED, kr400, false);
-        }
+        float top = 92, th = 92;
+        drawKpis(c, o, L, R, top, 6, th, 10, 36, 18);
 
         float mainTop = top + th + 22;
         float leftR = L + 600, rightL = leftR + 28;
