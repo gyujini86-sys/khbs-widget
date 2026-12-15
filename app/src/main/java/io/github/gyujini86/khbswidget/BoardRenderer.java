@@ -217,7 +217,7 @@ final class BoardRenderer {
                 {k != null ? "₩" + comma(k.optLong("revMonth")) : "—", "KHBS 이달 수입"},
                 {k != null ? "₩" + comma(k.optLong("revLast")) : "—", "KHBS 지난달 수입"},
                 {o != null && o.has("chY") && !o.isNull("chY") ? "+" + comma(o.optLong("chY")) : "—", "6채널 어제 조회"},
-                {web != null && !web.isNull("yUsers") ? comma(web.optLong("yUsers")) : "—", "홈페이지 어제 방문"}};
+                {web != null && !web.isNull("yUsers") ? comma(web.optLong("yUsers")) + (web.has("totalUsers") && !web.isNull("totalUsers") ? " (" + comma(web.optLong("totalUsers")) + ")" : "") : "—", "홈페이지 어제 방문 (누적)"}};
         int[] kc = {RED, BLUE, GOLD, GOLD, BLUE, PINK};
         int[] vc = {INK, BLUE, GOLD, GOLD, BLUE, PINK};
         float tw = (R - L - gap * (cols - 1)) / cols;
