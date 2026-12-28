@@ -40,7 +40,7 @@ final class BoardRenderer {
     private static final Map<String, Integer> CAL = new HashMap<>();
     static {
         CH.put("얼탱이", 0xFFE6A23C); CH.put("우주최초", 0xFF56B4E9); CH.put("말아빠", 0xFFE89BC4);
-        CH.put("뽕국뽕", 0xFFF0E27A); CH.put("마음에 심는 말씀", 0xFFA99BF0); CH.put("카운티드", 0xFFB8B0A2);
+        CH.put("뽕국뽕", 0xFFF0E27A); CH.put("마음에 심는 말씀", 0xFFA99BF0); CH.put("카운티드", 0xFFB8B0A2); CH.put("인생한편", 0xFF8FD18A);
         CAL.put("개인", BLUE); CAL.put("한큐", LAV); CAL.put("KHBS", RED); CAL.put("가족", GOLD); CAL.put("공휴일", PINK);
     }
 
@@ -216,7 +216,7 @@ final class BoardRenderer {
                 {k != null && !k.isNull("yViews") ? "+" + comma(k.optLong("yViews")) : "집계 중", "KHBS 어제 조회"},
                 {k != null ? "₩" + comma(k.optLong("revMonth")) : "—", "KHBS 이달 수입"},
                 {k != null ? "₩" + comma(k.optLong("revLast")) : "—", "KHBS 지난달 수입"},
-                {o != null && o.has("chY") && !o.isNull("chY") ? "+" + comma(o.optLong("chY")) : "—", "6채널 어제 조회"},
+                {o != null && o.has("chY") && !o.isNull("chY") ? "+" + comma(o.optLong("chY")) : "—", "채널 어제 조회"},
                 {web != null && !web.isNull("yUsers") ? comma(web.optLong("yUsers")) + (web.has("totalUsers") && !web.isNull("totalUsers") ? " (" + comma(web.optLong("totalUsers")) + ")" : "") : "—", "홈페이지 어제 방문 (누적)"}};
         int[] kc = {RED, BLUE, GOLD, GOLD, BLUE, PINK};
         int[] vc = {INK, BLUE, GOLD, GOLD, BLUE, PINK};
